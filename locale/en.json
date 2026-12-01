@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Slice Boss",
-    "description": "A canvas workspace for sprites: drop to keep them, slice sheets with a live grid preview, remove flat backgrounds, and export everything as one ZIP."
+    "description": "Canvas workspace for sprites: keep images by dropping them in, slice sheets by grid, row scan or alpha connectivity, remove flat backgrounds, generate seamless backgrounds and 12 procedural effects, compose characters from an LPC material library, and export a ZIP or atlas."
   }
 }

@@ -1548,4 +1548,33 @@ check('右侧板块默认全收起（选图不自动展开）', () => {
   }
 });
 
+// ── 12. 打包元数据（市场读这些字段判断兼容性）──────────────────────────────
+console.log('\n[打包元数据]');
+
+check('package.json 声明了宿主要求 engines.dsh（市场靠它判兼容性）', () => {
+  const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const range = pkg.engines && pkg.engines.dsh;
+  assert.ok(typeof range === 'string' && range.trim(), 'engines.dsh 缺失 —— 市场会把插件显示成「未声明兼容性」');
+  // 必须有下界和上界：只有下界会在 0.3 上被当成兼容，只有上界会放过更老的宿主
+  assert.ok(/>=\s*\d/.test(range), `下界缺失：${range}`);
+  assert.ok(/<\s*\d/.test(range), `上界缺失：${range}`);
+  // 版本号和 repository 是市场卡片与 npm 元数据要用的
+  assert.ok(/^\d+\.\d+\.\d+/.test(pkg.version), `版本号不合法：${pkg.version}`);
+  assert.ok(pkg.repository && pkg.repository.url, 'repository 缺失');
+  assert.ok(pkg.dsh && pkg.dsh.bundle && pkg.dsh.bundle.patch, 'dsh.bundle.patch 缺失（这会让插件无法安装）');
+});
+
+check('两份 locale 都有 meta.title / meta.description（Plugin Manager 不启用插件也读它）', () => {
+  for (const lang of ['zh', 'en']) {
+    const raw = readFileSync(path.join(root, 'locale', `${lang}.json`), 'utf8');
+    const data = JSON.parse(raw);
+    assert.ok(data.meta, `${lang}.json 缺 meta`);
+    assert.ok(data.meta.title && data.meta.title.trim(), `${lang}.json 缺 meta.title`);
+    assert.ok(data.meta.description && data.meta.description.length >= 20, `${lang}.json 的 description 太短`);
+    // 防止 PowerShell/编辑器来回转码把中文写成乱码（市场 CI 会因此报「不是有效 YAML/JSON」）
+    assert.ok(!/\uFFFD/.test(raw), `${lang}.json 里有替换字符，可能被转码破坏过`);
+    assert.ok(!/Ã|â€|æ|æ¼/.test(raw), `${lang}.json 疑似 UTF-8 被按 GBK 读过（乱码）`);
+  }
+});
+
 console.log(`\n${passed} 项通过${process.exitCode ? '，有失败' : ''}\n`);
